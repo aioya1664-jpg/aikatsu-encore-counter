@@ -1,0 +1,10 @@
+name: diag
+on: push
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp
+          for u in "$U" "https://wsrv.nl/?url=$U&w=360&output=png" "https://i0.wp.com/dcd.aikatsu.com/encore/images/cardlist/card/E1-01_PR.webp" "https://corsproxy.io/?url=$U"; do
+            echo "=== $u"; curl -sS -o /tmp/x -D - -H "Origin: https://aioya1664-jpg.github.io" -H "Referer: https://aioya1664-jpg.github.io/" "$u" | grep -iE '^(HTTP|content-type|access-control|content-length)'; file /tmp/x; done
