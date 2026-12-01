@@ -73,6 +73,9 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 dialog .btn{background:var(--pink);color:#fff}
 dialog .btn.sec{background:var(--pink2);color:var(--ink)}
 dialog h2{font-size:17px;margin:0 0 6px}
+#imgList{display:grid;gap:14px;max-height:62vh;overflow:auto;margin-top:8px}
+#imgList figure{margin:0}#imgList img{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+#imgList figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-top:6px}
 dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
 </style>
 </head>
@@ -103,6 +106,7 @@ dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
   <button class="chip" data-tm="want" type="button">求（未所持）</button>
   <button class="chip" data-tm="all" type="button">所持すべて</button>
   <button class="chip" id="tradeSeries" type="button">弾：表示中のみ</button>
+  <button class="btn" id="saveImg" type="button" style="background:var(--gold);color:#3a1830">画像で保存</button>
   <button class="btn" id="tradeClose" type="button" style="background:var(--pink);color:#fff;margin-left:auto">もどる</button>
 </div>
 
@@ -115,6 +119,12 @@ dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
 
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn" type="button">取り消し</button></div>
 
+<dialog id="imgDlg">
+  <h2>交換用画像</h2>
+  <p id="imgInfo">作成中…</p>
+  <div id="imgList"></div>
+  <div class="row"><button class="btn" id="shareAll" type="button" hidden>まとめて保存・共有</button><button class="btn sec" id="imgClose" type="button">閉じる</button></div>
+</dialog>
 <dialog id="menu">
   <h2>設定・バックアップ</h2>
   <p id="checkInfo"></p>
@@ -433,6 +443,74 @@ async function check(manual){
 function info(){$("checkInfo").textContent=st.lastCheck?`前回の新カード確認：${new Date(st.lastCheck).toLocaleString("ja-JP")}`:"新カードはまだ確認していません";}
 function note(m){const d=document.createElement("p");d.className="note";d.textContent=m;$("notes").prepend(d);}
 $("checkBtn").onclick=()=>check(true);
+// ---- 交換用画像 ----
+const TCOL={c:"#ff6fae",l:"#4f8dff",s:"#9b5cff",p:"#ffb020"};
+function loadImg(src,cors){return new Promise(res=>{const i=new Image();if(cors)i.crossOrigin="anonymous";const t=setTimeout(()=>res(null),9000);
+  i.onload=()=>{clearTimeout(t);res(i.naturalWidth?i:null);};i.onerror=()=>{clearTimeout(t);res(null);};i.src=src;});}
+function rr(x,c,a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fillStyle=c;x.fill();}
+function wrap(x,t,a,b,maxW,lh,lines){let line="",n=0;for(const ch of t){if(x.measureText(line+ch).width>maxW){if(++n>=lines){x.fillText(line.slice(0,-1)+"…",a,b);return;}x.fillText(line,a,b);b+=lh;line=ch;}else line+=ch;}if(line)x.fillText(line,a,b);}
+async function drawSheet(s,cards,useImg){
+  const F='"M PLUS Rounded 1c",sans-serif';
+  const W=1080,P=36,HEAD=150,FOOT=56;
+  const cols=useImg?5:3,gap=useImg?14:12,tw=(W-P*2-gap*(cols-1))/cols;
+  const th=useImg?tw*86/59:118,lab=useImg?34:0,rows=Math.ceil(cards.length/cols);
+  const H=HEAD+rows*(th+lab+gap)-gap+FOOT+P/2;
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  x.fillStyle="#fff6fa";x.fillRect(0,0,W,H);
+  x.fillStyle="#ff4f9a";x.fillRect(0,0,W,HEAD-30);
+  const t={dup:"譲",want:"求",all:"所持"}[tm],sub={dup:"ダブりカード（数字は出せる枚数）",want:"持っていないカード",all:"所持カード（数字は所持枚数）"}[tm];
+  const d=new Date();
+  x.fillStyle="#fff";x.font=`800 30px ${F}`;x.fillText("アイカツ！アンコール "+seriesName(s),P,52);
+  x.font=`800 44px ${F}`;x.fillStyle="#ffc83d";x.fillText(t,P,103);
+  const tw0=x.measureText(t).width;x.fillStyle="#fff";x.font=`500 24px ${F}`;x.fillText(sub,P+tw0+16,100);
+  const tot=cards.reduce((a,c)=>a+Math.max(shown(c),0),0);
+  x.textAlign="right";x.font=`500 22px ${F}`;x.fillText(`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,W-P,52);
+  x.fillText(tm==="want"?`${cards.length}種類`:`${cards.length}種類・${tot}枚`,W-P,100);x.textAlign="left";
+  for(let k=0;k<cards.length;k++){
+    const c=cards[k],a=P+(k%cols)*(tw+gap),b=HEAD+Math.floor(k/cols)*(th+lab+gap),n=shown(c);
+    if(useImg&&c._img){x.save();x.beginPath();x.roundRect?x.roundRect(a,b,tw,th,10):x.rect(a,b,tw,th);x.clip();x.drawImage(c._img,a,b,tw,th);x.restore();}
+    else{rr(x,"#ffffff",a,b,tw,th,10);x.fillStyle=TCOL[c.t]||"#ff4f9a";x.fillRect(a,b,8,th);
+      x.fillStyle="#3a1830";x.font=`800 ${useImg?22:21}px ${F}`;x.fillText(label(c),a+18,b+32);
+      x.font=`500 ${useImg?19:20}px ${F}`;x.fillStyle="#5a3550";wrap(x,c.name||"",a+18,b+62,tw-(tm==="want"?30:96),26,useImg?6:2);}
+    if(tm!=="want"){const bx=useImg?a+tw-80:a+tw-78,by=useImg?b+th-52:b+th/2-24;
+      rr(x,"#ffffff",bx,by,72,46,23);x.lineWidth=4;x.strokeStyle="#ff4f9a";x.stroke();
+      x.fillStyle="#ff4f9a";x.font=`800 28px ${F}`;x.textAlign="center";x.fillText("×"+n,bx+36,by+33);x.textAlign="left";}
+    if(useImg){x.fillStyle="#3a1830";x.font=`800 19px ${F}`;x.fillText(label(c),a+2,b+th+25);}
+  }
+  x.fillStyle="#9a6b86";x.font=`500 18px ${F}`;x.fillText("アイカツ！アンコール所持カウンター",P,H-26);
+  return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error("blob")),"image/png");}catch(e){rej(e);}});
+}
+let imgFiles=[];
+async function saveImages(){
+  const dlg=$("imgDlg");$("imgList").innerHTML="";$("imgInfo").textContent="画像を作成中…";$("shareAll").hidden=true;imgFiles=[];dlg.showModal();
+  try{await document.fonts.load('800 30px "M PLUS Rounded 1c"');await document.fonts.load('500 20px "M PLUS Rounded 1c"');}catch(e){}
+  const L=list();const ser=[...new Set(L.map(c=>c.s))];
+  if(!L.length){$("imgInfo").textContent="表示するカードがありません。";return;}
+  let useImg=tm!=="want"||L.length<=60;
+  if(useImg){const imgs=await Promise.all(L.map(c=>loadImg(IMG(c.id),true)));L.forEach((c,k)=>c._img=imgs[k]);useImg=imgs.some(Boolean);}
+  for(const s of ser){
+    const cs=L.filter(c=>c.s===s);let blob;
+    try{blob=await drawSheet(s,cs,useImg);}catch(e){blob=await drawSheet(s,cs,false);}
+    const d=new Date(),name=`アンコール_${seriesName(s)}_${{dup:"譲",want:"求",all:"所持"}[tm]}_${d.getMonth()+1}${String(d.getDate()).padStart(2,"0")}.png`;
+    const file=new File([blob],name,{type:"image/png"});imgFiles.push(file);
+    const url=URL.createObjectURL(blob);const fig=document.createElement("figure");
+    fig.innerHTML=`<img alt=""><figcaption><span></span><button class="btn" type="button">保存</button></figcaption>`;
+    fig.querySelector("img").src=url;fig.querySelector("span").textContent=seriesName(s)+"（"+cs.length+"種類）";
+    fig.querySelector("button").onclick=()=>shareOrDownload([file]);
+    $("imgList").appendChild(fig);
+  }
+  L.forEach(c=>delete c._img);
+  $("imgInfo").textContent=(useImg?"":"カード画像を画像に入れられなかったため、番号と名前の一覧にしています。")+"「保存」→「画像を保存」で写真に入ります。画像の長押しでも保存できます。";
+  $("shareAll").hidden=imgFiles.length<2;
+}
+async function shareOrDownload(files){
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+  for(const f of files){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();}
+}
+$("saveImg").onclick=saveImages;
+$("shareAll").onclick=()=>shareOrDownload(imgFiles);
+$("imgClose").onclick=()=>$("imgDlg").close();
+
 
 render();
 if(Date.now()-st.lastCheck>20*3600*1000)setTimeout(()=>check(false),1500);
