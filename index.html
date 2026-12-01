@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="アンコール">
+<meta name="theme-color" content="#ff4f9a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 180%22%3E%3Crect width=%22180%22 height=%22180%22 fill=%22%23ff4f9a%22/%3E%3Cpath d=%22M90 30l17 37 40 5-30 27 8 40-35-20-35 20 8-40-30-27 40-5z%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<title>アンコール所持カウンター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6fa,#1d1220);--card:light-dark(#fff,#2a1b2e);--ink:light-dark(#3a1830,#fbe7f1);--sub:light-dark(#9a6b86,#c7a3b8);--pink:#ff4f9a;--pink2:light-dark(#ffd3e6,#5a2445);--gold:#ffc83d;--line:light-dark(#f3cfe0,#4a2c45)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--pink);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(3vw,12px) 8px;box-shadow:0 2px 10px #0002}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;font-weight:800;flex:1;white-space:nowrap}
+h1 small{font-weight:500;font-size:12px;opacity:.85;margin-left:6px}
+.btn{border:0;border-radius:999px;padding:8px 14px;min-height:38px;background:#fff;color:var(--pink);font-weight:800;cursor:pointer}
+.btn.ghost{background:#ffffff33;color:#fff}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.meter{height:8px;background:#ffffff40;border-radius:99px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .3s}
+.stat{font-size:12px;margin-top:4px;opacity:.95}
+.bar{display:flex;gap:6px;flex-wrap:wrap;padding:10px max(3vw,12px);align-items:center;border-bottom:1px solid var(--line)}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;min-height:34px;cursor:pointer;font-size:13px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.bar input[type=search]{flex:1 1 160px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:16px;min-height:36px}
+.lab{font-size:12px;color:var(--sub);margin-right:2px}
+main{padding:12px max(3vw,12px) 90px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+.c{position:relative;cursor:pointer;user-select:none}
+.pic{position:relative;aspect-ratio:59/86;border-radius:8px;overflow:hidden;background:var(--pink2);box-shadow:0 1px 4px #0002}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;padding:8px;text-align:center;font-size:12px;color:var(--ink)}
+.ph b{font-size:13px}
+.pic.err img{display:none}.pic.err .ph{display:flex}
+.c.zero .pic{filter:grayscale(1) brightness(.85);opacity:.45}
+.cnt{position:absolute;top:4px;right:4px;background:var(--pink);color:#fff;font-weight:800;border-radius:999px;min-width:26px;height:26px;padding:0 7px;display:grid;place-items:center;font-size:14px;box-shadow:0 1px 3px #0004}
+.c.zero .cnt{display:none}
+.minus{position:absolute;bottom:4px;left:4px;width:34px;height:34px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.c.zero .minus{display:none}
+.par{position:absolute;top:4px;left:4px;background:var(--gold);color:#3a1830;font-size:11px;font-weight:800;border-radius:6px;padding:1px 5px}
+.nm{font-size:11.5px;line-height:1.3;margin-top:4px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nm b{color:var(--ink);font-weight:800}
+.pop{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:800;font-size:26px;color:#fff;text-shadow:0 0 6px var(--pink),0 0 2px #000;pointer-events:none;animation:up .6s ease-out forwards}
+@keyframes up{to{transform:translate(-50%,-140%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}}
+.empty{padding:40px 10px;text-align:center;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#3a1830;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 16px #0005;z-index:9;font-size:14px;max-width:94vw}
+.toast[hidden]{display:none}
+.toast button{background:var(--pink);color:#fff;border:0;border-radius:999px;padding:6px 12px;font-weight:800;cursor:pointer}
+.note{margin:10px 0 0;font-size:13px;background:var(--card);border:1.5px solid var(--gold);border-radius:12px;padding:10px 12px}
+/* 交換モード */
+body.trade header .normal,body.trade .bar.normal,body.trade .minus{display:none}
+body:not(.trade) .tradeonly{display:none}
+body.trade .grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+body.trade .cnt{top:auto;bottom:4px;right:4px;min-width:38px;height:34px;font-size:19px;background:#fff;color:var(--pink);border:2.5px solid var(--pink)}
+body.trade .c.zero .cnt{display:none}
+body.trade.want .c.zero .pic{filter:none;opacity:1}
+body.trade .nm{font-size:10.5px;-webkit-line-clamp:1}
+.tradehead{background:var(--card);border:2px solid var(--pink);border-radius:14px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.tradehead b{font-size:18px;color:var(--pink)}
+.tradehead span{font-size:12px;color:var(--sub)}
+dialog{border:0;border-radius:16px;padding:18px;max-width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0006}
+dialog textarea{width:100%;height:140px;font:12px monospace;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+dialog .btn{background:var(--pink);color:#fff}
+dialog .btn.sec{background:var(--pink2);color:var(--ink)}
+dialog h2{font-size:17px;margin:0 0 6px}
+dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>アイカツ！アンコール<small>所持カウンター</small></h1>
+    <button class="btn ghost normal" id="menuBtn" type="button">設定</button>
+    <button class="btn" id="tradeBtn" type="button">交換用一覧</button>
+  </div>
+  <div class="meter"><i id="meterFill"></i></div>
+  <div class="stat" id="stat"></div>
+</header>
+
+<div class="bar normal" id="seriesBar"></div>
+<div class="bar normal">
+  <span class="lab">タイプ</span><span id="typeBar" style="display:contents"></span>
+  <span class="lab" style="margin-left:6px">レア</span><span id="rareBar" style="display:contents"></span>
+</div>
+<div class="bar normal">
+  <input type="search" id="q" placeholder="カード名・番号でさがす" aria-label="検索">
+  <button class="chip" id="ownBtn" type="button" aria-pressed="false">所持：すべて</button>
+  <button class="chip" id="parBtn" type="button" aria-pressed="true">パラレル表示</button>
+</div>
+<div class="bar tradeonly">
+  <span class="lab">表示</span>
+  <button class="chip" data-tm="dup" type="button">譲（ダブり）</button>
+  <button class="chip" data-tm="want" type="button">求（未所持）</button>
+  <button class="chip" data-tm="all" type="button">所持すべて</button>
+  <button class="chip" id="tradeSeries" type="button">弾：表示中のみ</button>
+  <button class="btn" id="tradeClose" type="button" style="background:var(--pink);color:#fff;margin-left:auto">もどる</button>
+</div>
+
+<main>
+  <div class="tradehead tradeonly" id="tradeHead"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>該当するカードがありません</div>
+  <div id="notes"></div>
+</main>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn" type="button">取り消し</button></div>
+
+<dialog id="menu">
+  <h2>設定・バックアップ</h2>
+  <p id="checkInfo"></p>
+  <div class="row"><button class="btn" id="checkBtn" type="button">新カードを今さがす</button></div>
+  <p>所持データはこのブラウザ内に保存されます。機種変更やブラウザ掃除の前に書き出しておいてください。</p>
+  <textarea id="io" aria-label="バックアップデータ"></textarea>
+  <div class="row">
+    <button class="btn" id="exportBtn" type="button">書き出す</button>
+    <button class="btn" id="dlBtn" type="button">ファイル保存</button>
+    <button class="btn sec" id="importBtn" type="button">貼り付けて読み込む</button>
+    <button class="btn sec" id="closeMenu" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<script>
+{
+const IMG = id => "https://dcd.aikatsu.com/encore/images/cardlist/card/" + id + ".webp";
+const OFFICIAL = "https://dcd.aikatsu.com/encore/cardlist/?search=true";
+const CAT = {T:"トップス",B:"ボトムス",S:"シューズ",A:"アクセ",TB:"トップス＆ボトムス",F:"フルコーデ"};
+const TYPE = {c:"キュート",l:"クール",s:"セクシー",p:"ポップ"};
+// [番号, レア, 名前, カテゴリ, タイプ] 2026-12-01時点の公式カードリスト準拠
+const E1 = `01|PR|オーロラキスキャミソール|T|c
+02|PR|オーロラキスドレープスカート|B|c
+03|PR|オーロラキスバレエシューズ|S|c
+04|PR|オーロラキスリボン|A|c
+05|R|アイスブルーフリルキャミソール|T|c
+06|R|アイスブルーフリルパニエ|B|c
+07|R|アイスブルーシューズ|S|c
+08|R|ジュエルつきパープルリボン|A|c
+09|R|小花柄イエローワンピ|TB|c
+10|R|ドリーミースタートップス|T|c
+11|R|ドリーミースタースカート|B|c
+12|R|ドリーミースターパンプス|S|c
+13|R|チャーミーリボントップス|T|c
+14|R|チャーミーリボンスカート|B|c
+15|R|チャーミーリボンサンダル|S|c
+16|R|チャーミーリボンアクセ|A|c
+17|R|クリアネスイエロートップス|T|c
+18|R|クリアネスイエロースカート|B|c
+19|R|クリアネスイエローパンプス|S|c
+20|R|クリアネスイエローアクセ|A|c
+21|N|ピンクステージベスト|T|c
+22|N|ピンクステージスカート|B|c
+23|N|ピンクステージシューズ|S|c
+24|N|パフスリーブレモンカラーボレロ|T|c
+25|N|ラベンダーフリルスカート|B|c
+26|N|イエロー編み上げブーツ|S|c
+27|N|ピンクブロッサムトップス|T|c
+28|N|ピンクブロッサムスカート|B|c
+29|N|ピンクブロッサムブーツ|S|c
+30|ER|オデットスワン|F|c
+31|ER|リルリボンストーリー|F|c
+32|ER|オーロラペガサス|F|c
+33|PR|天の川コズミックワンショルダー|T|l
+34|PR|天の川コズミックスカート|B|l
+35|PR|天の川コズミックブーツ|S|l
+36|PR|天の川コズミックカチューシャ|A|l
+37|R|プリズムサイバーグラフィックワンピ|TB|l
+38|R|ブラックモダンボレロ|T|l
+39|R|ブラックフューチャーエナメルショートパンツ|B|l
+40|R|ブラックフューチャーブーツ|S|l
+41|N|ブルーステージブラウス|T|l
+42|N|ブルーステージスカート|B|l
+43|N|ブルーステージブーツ|S|l
+44|N|ブラックストライプジャケット|T|l
+45|N|ダイヤモンドチェックスカート|B|l
+46|N|ブルーストラップシューズ|S|l
+47|N|ネイビーブロッサムトップス|T|l
+48|N|ネイビーブロッサムスカート|B|l
+49|N|ネイビーブロッサムブーツ|S|l
+50|ER|ドリームエミネンス|F|l
+51|PR|レジェンダリールージュドレス|TB|s
+52|PR|レジェンダリールージュパンプス|S|s
+53|R|アゲハレッドコクーンワンピ|TB|s
+54|R|アゲハレッドミュール|S|s
+55|R|パープルジュエリーワンピ|TB|s
+56|R|ゴールドチェーングラディエーター|S|s
+57|R|アゲハロゴフリルトップス|T|s
+58|R|アゲハファーつきスカート|B|s
+59|R|ブラックシフォンカチューシャ|A|s
+60|N|パープルステージトップス|T|s
+61|N|パープルステージスカート|B|s
+62|N|パープルステージニーハイパンプス|S|s
+63|N|プッチがらシャイニングトップス|T|s
+64|N|ブラックウォッシュデニムミニ|B|s
+65|N|セクシーロゴチューブトップ|T|s
+66|N|ベルトつきレザースカート|B|s
+67|N|サイハイレザーブーツ|S|s
+68|N|パープルブロッサムトップス|T|s
+69|N|パープルブロッサムスカート|B|s
+70|N|パープルブロッサムブーツ|S|s
+71|PR|サンシャインスターウェイトップス|T|p
+72|PR|サンシャインスターウェイスカート|B|p
+73|PR|サンシャインスターウェイシューズ|S|p
+74|PR|サンシャインスターウェイカチューシャ|A|p
+75|PR|サンライズスターウェイトップス|T|p
+76|PR|サンライズスターウェイスカート|B|p
+77|PR|サンライズスターウェイシューズ|S|p
+78|PR|サンライズスターウェイカチューシャ|A|p
+79|PR|サンセットスターウェイトップス|T|p
+80|PR|サンセットスターウェイスカート|B|p
+81|PR|サンセットスターウェイシューズ|S|p
+82|PR|サンセットスターウェイカチューシャ|A|p
+83|N|イエローブロッサムトップス|T|p
+84|N|イエローブロッサムスカート|B|p
+85|N|イエローブロッサムブーツ|S|p`;
+const EP = `001|N|ピンクステージベスト＆スカート|TB|c
+002|PR|レジェンダリールージュティアラ|A|s
+003|N|エメラルドコクーンワンピ|TB|s
+004|N|エメラルドアゲハミュール|S|s
+005|N|ピンクシフォンカチューシャ|A|s
+006|N|ピンクリボンつきフリルシャツ|T|c
+007|N|ピンクアーガイルカーデ|T|c
+008|N|ピンクプリーツスカート|B|c
+009|N|ガーリーローファー|S|c
+010|N|ピンクリボンカチューシャ|A|c
+011|N|スターライト学園ピンクジャージ|TB|c
+012|N|スターライト学園ブルージャージ|TB|l
+013|N|スターライト学園パープルジャージ|TB|s
+014|N|スターライト学園オレンジジャージ|TB|p
+015|N|スターライト学園スニーカー|S|c
+016|N|ブラックダイヤモンドジュエリーワンピ|TB|s
+017|N|ピンクの小花柄ワンピ|TB|c
+018|N|編み上げラベンダーブーツ|S|c
+019|N|エンジェリーベアフリルトップス|T|c
+020|N|エンジェリーベアパステルスカート|B|c
+021|N|エンジェリーベアスニーカー|S|c
+022|N|エンジェリーベアリボン|A|c
+023|N|ミントシフォントップス|T|c
+024|N|花柄ショートパンツ|B|c
+025|N|折り返しピンクショートブーツ|S|c
+026|N|レインボープリントシャツ|T|l
+027|N|ブラックスキニーパンツ|B|l
+028|N|ブルーニーハイブーツ|S|l
+029|R|スターライト学園制服|TB|c
+030|R|スターライト学園ブーツ|S|c
+031|R|ガーリーデビルトップス|T|c
+032|R|ガーリーデビルスカート|B|c
+033|R|ガーリーデビルパンプス|S|c
+034|R|モンスターキャットトップス|T|c
+035|R|モンスターキャットスカート|B|c
+036|R|モンスターキャットファーブーツ|S|c
+037|N|エンブレムつきセーラーマリントップス＆スカート|TB|c
+038|N|ブルーワークブーツ|S|c
+039|R|ホワイトサンタパーカー＆スカート|TB|c
+040|R|ホワイトサンタショートブーツ|S|c
+042|PR|たまごっちパラダイスカチューシャ|A|p`;
+const PARALLEL_E1 = ["01","02","03","04","30","31","32","33","34","35","36","50"];
+
+function parse(prefix, txt){
+  return txt.split("\n").map(l=>{const [n,r,name,cat,t]=l.split("|");return {id:prefix+"-"+n+"_"+r,s:prefix,no:n,r,name,cat,t}});
+}
+const BASE = [...parse("E1",E1), ...parse("EP",EP)];
+for (const n of PARALLEL_E1){const b=BASE.find(c=>c.s==="E1"&&c.no===n);BASE.push({...b,id:b.id+"_p1",par:true});}
+
+// ---- 保存 ----
+const KEY="aikatsuEncoreCounter.v1";
+let st={counts:{},extra:[],probed:{},lastCheck:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st={...st,...s};}catch(e){}
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}},150);}
+
+function all(){
+  const m=new Map();for(const c of BASE)m.set(c.id,c);for(const c of st.extra)if(!m.has(c.id))m.set(c.id,c);
+  const ord=s=>s==="EP"?9999:parseInt(s.slice(1))||0;
+  return [...m.values()].sort((a,b)=>ord(a.s)-ord(b.s)||parseInt(a.no)-parseInt(b.no)||(a.par?1:0)-(b.par?1:0));
+}
+const seriesName=s=>s==="EP"?"プロモ":s.replace("E","")+"弾";
+
+// ---- 状態 ----
+let f={series:"E1",type:"",rare:"",own:"all",par:true,q:""};
+let trade=false,tm="dup",tradeAllSeries=false;
+const undo=[];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cnt=id=>st.counts[id]||0;
+
+function chips(el,items,cur,cb){
+  el.innerHTML=items.map(([v,l])=>`<button class="chip" type="button" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest(".chip");if(b)cb(b.dataset.v);};
+}
+function bars(){
+  const ser=[...new Set(all().map(c=>c.s))];
+  chips($("seriesBar"),[["","すべて"],...ser.map(s=>[s,seriesName(s)])],f.series,v=>{f.series=v;render();});
+  chips($("typeBar"),[["","全"],...Object.entries(TYPE)],f.type,v=>{f.type=v;render();});
+  chips($("rareBar"),[["","全"],["ER","ER"],["PR","PR"],["R","R"],["N","N"]],f.rare,v=>{f.rare=v;render();});
+  const ownL={all:"所持：すべて",have:"所持：持ってる",miss:"所持：持ってない"};
+  $("ownBtn").textContent=ownL[f.own];$("ownBtn").setAttribute("aria-pressed",f.own!=="all");
+  $("parBtn").setAttribute("aria-pressed",f.par);
+  document.querySelectorAll("[data-tm]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tm===tm));
+  $("tradeSeries").textContent=tradeAllSeries?"弾：すべて":"弾："+(f.series?seriesName(f.series):"すべて");
+}
+
+function list(){
+  const q=f.q.trim().toLowerCase();
+  return all().filter(c=>{
+    if(!tradeAllSeries||!trade){if(f.series&&c.s!==f.series)return false;}
+    if(!f.par&&c.par)return false;
+    if(trade){
+      const n=cnt(c.id);
+      if(tm==="dup")return n>=2; if(tm==="want")return n===0; return n>=1;
+    }
+    if(f.type&&c.t!==f.type)return false;
+    if(f.rare&&c.r!==f.rare)return false;
+    if(f.own==="have"&&!cnt(c.id))return false;
+    if(f.own==="miss"&&cnt(c.id))return false;
+    if(q&&!(c.name||"").toLowerCase().includes(q)&&!c.id.toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function label(c){return c.s+"-"+c.no+" "+c.r+(c.par?"★":"");}
+function shown(c){const n=cnt(c.id);return trade&&tm==="dup"?n-1:n;}
+
+function cardHTML(c){
+  const n=cnt(c.id);
+  return `<div class="c${n?"":" zero"}" data-id="${esc(c.id)}">
+    <div class="pic"><img loading="lazy" alt="${esc(c.name||c.id)}" src="${esc(IMG(c.id))}">
+      <div class="ph"><b>${esc(label(c))}</b>${esc(c.name||"")}</div>
+      ${c.par?'<span class="par">★パラレル</span>':""}
+      <span class="cnt">${trade?"×":""}${shown(c)}</span>
+      <button class="minus" type="button" aria-label="1枚へらす">−</button></div>
+    <div class="nm"><b>${esc(label(c))}</b> ${esc(c.name||"")}</div></div>`;
+}
+
+function render(){
+  bars();document.body.classList.toggle("want",trade&&tm==="want");
+  const L=list();
+  $("grid").innerHTML=L.map(cardHTML).join("");
+  $("grid").querySelectorAll("img").forEach(i=>i.addEventListener("error",()=>i.parentElement.classList.add("err"),{once:true}));
+  $("empty").hidden=L.length>0;
+  stats();
+  if(trade){
+    const tot=L.reduce((a,c)=>a+Math.max(shown(c),0),0);
+    const t={dup:"譲：ダブりカード",want:"求：持っていないカード",all:"所持カード"}[tm];
+    const d=new Date();
+    $("tradeHead").innerHTML=`<b>${esc(t)}</b><span>${tm==="want"?L.length+"種類":L.length+"種類・"+tot+"枚"}　${d.getMonth()+1}/${d.getDate()} 時点　数字は${tm==="dup"?"ダブり枚数（1枚は手元に残す計算）":tm==="want"?"—":"所持枚数"}</span>`;
+  }
+}
+function stats(){
+  const scope=all().filter(c=>!f.series||c.s===f.series);
+  const have=scope.filter(c=>cnt(c.id)).length;
+  const total=scope.reduce((a,c)=>a+cnt(c.id),0);
+  $("meterFill").style.width=(scope.length?have/scope.length*100:0)+"%";
+  $("stat").textContent=`${f.series?seriesName(f.series):"全カード"}：${have} / ${scope.length} 種類（${scope.length?Math.round(have/scope.length*100):0}%）・合計 ${total} 枚`;
+}
+
+function change(id,d){
+  const n=Math.max(0,cnt(id)+d);
+  if(n===cnt(id))return;
+  undo.push([id,cnt(id)]);if(undo.length>50)undo.shift();
+  if(n)st.counts[id]=n;else delete st.counts[id];
+  save();
+  const el=$("grid").querySelector(`.c[data-id="${CSS.escape(id)}"]`);
+  if(el){el.classList.toggle("zero",!n);el.querySelector(".cnt").textContent=n;
+    if(d>0){const p=document.createElement("span");p.className="pop";p.textContent="+1";el.querySelector(".pic").appendChild(p);setTimeout(()=>p.remove(),650);}
+    if(f.own!=="all"&&(f.own==="have")!==!!n)setTimeout(render,400);}
+  stats();
+  const c=all().find(x=>x.id===id);
+  toast(`${c?label(c):id} → ${n}枚`);
+}
+let toastT;
+function toast(m){$("toastMsg").textContent=m;$("toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("toast").hidden=true,3500);}
+$("undoBtn").onclick=()=>{const u=undo.pop();if(!u)return;if(u[1])st.counts[u[0]]=u[1];else delete st.counts[u[0]];save();render();toast("取り消しました");};
+
+$("grid").addEventListener("click",e=>{
+  if(trade)return;
+  const c=e.target.closest(".c");if(!c)return;
+  change(c.dataset.id,e.target.closest(".minus")?-1:1);
+});
+$("q").addEventListener("input",e=>{f.q=e.target.value;render();});
+$("ownBtn").onclick=()=>{f.own={all:"have",have:"miss",miss:"all"}[f.own];render();};
+$("parBtn").onclick=()=>{f.par=!f.par;render();};
+$("tradeBtn").onclick=()=>{trade=!trade;document.body.classList.toggle("trade",trade);$("tradeBtn").textContent=trade?"もどる":"交換用一覧";scrollTo(0,0);render();};
+$("tradeClose").onclick=()=>$("tradeBtn").click();
+document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{tm=b.dataset.tm;render();});
+$("tradeSeries").onclick=()=>{tradeAllSeries=!tradeAllSeries;render();};
+
+// ---- バックアップ ----
+$("menuBtn").onclick=()=>{info();$("menu").showModal();};
+$("closeMenu").onclick=()=>$("menu").close();
+const dump=()=>JSON.stringify({counts:st.counts,extra:st.extra,v:1});
+$("exportBtn").onclick=async()=>{$("io").value=dump();$("io").select();try{await navigator.clipboard.writeText(dump());$("checkInfo").textContent="コピーしました。メモ帳などに貼って保管してください。";}catch(e){$("checkInfo").textContent="上の文字をすべて選択してコピーしてください。";}};
+$("dlBtn").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([dump()],{type:"application/json"}));const d=new Date();a.download=`aikatsu-encore-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;a.click();};
+$("importBtn").onclick=()=>{try{const o=JSON.parse($("io").value);if(!o.counts)throw 0;
+  st.counts=o.counts;if(Array.isArray(o.extra))st.extra=o.extra.filter(c=>c&&typeof c.id==="string");save();render();$("checkInfo").textContent="読み込みました。";}
+  catch(e){$("checkInfo").textContent="読み込めませんでした。書き出したデータをそのまま貼り付けてください。";}};
+
+// ---- 新カード自動チェック ----
+const SUF=["PR","R","N","ER","CP"];
+function probe(id){return new Promise(res=>{const i=new Image();const t=setTimeout(()=>{i.src="";res(false);},10000);
+  i.onload=()=>{clearTimeout(t);res(i.naturalWidth>0);};i.onerror=()=>{clearTimeout(t);res(false);};i.src=IMG(id);});}
+async function probeNo(s,no){const r=await Promise.all(SUF.map(x=>probe(`${s}-${no}_${x}`)));const k=r.indexOf(true);return k<0?null:SUF[k];}
+let checking=false;
+async function check(manual){
+  if(checking)return;checking=true;$("checkInfo").textContent="公式サイトの画像を確認中…";
+  const ok=await probe("E1-01_PR");
+  if(!ok){checking=false;note("公式サイトのカード画像が読み込めません。ネット接続を確認してください（公式側で画像の外部表示が止められた場合もこうなります）。");$("checkInfo").textContent="確認できませんでした";return;}
+  const known=new Set(all().map(c=>c.s+"-"+c.no));const found=[];
+  const add=(s,no,r)=>{const c={id:`${s}-${no}_${r}`,s,no,r,name:"",cat:"",t:""};found.push(c);st.extra.push(c);known.add(s+"-"+no);};
+  for(let k=1;k<=30;k++){
+    const s="E"+k;const nums=all().filter(c=>c.s===s).map(c=>parseInt(c.no));
+    let n=nums.length?Math.max(...nums)+1:1,miss=0;
+    if(!nums.length){const r=await probeNo(s,"01");if(!r)break;add(s,"01",r);n=2;}
+    while(miss<3&&n<200){const no=String(n).padStart(2,"0");if(!known.has(s+"-"+no)){const r=await probeNo(s,no);if(r){add(s,no,r);miss=0;}else miss++;}n++;}
+  }
+  const ep=all().filter(c=>c.s==="EP").map(c=>parseInt(c.no));let max=Math.max(...ep),n=1,miss=0;
+  while(n<=max||miss<6){const no=String(n).padStart(3,"0");if(!known.has("EP-"+no)&&!(n<=max&&st.probed["EP-"+no])){const r=await probeNo("EP",no);if(r){add("EP",no,r);miss=0;}else{if(n<=max)st.probed["EP-"+no]=1;if(n>max)miss++;}}n++;if(n>999)break;}
+  for(const c of all()){if(c.par||!(c.r==="PR"||c.r==="ER"))continue;const pid=c.id+"_p1";if(st.probed[pid]||all().some(x=>x.id===pid))continue;
+    if(await probe(pid)){const p={...c,id:pid,par:true};st.extra.push(p);found.push(p);}else st.probed[pid]=1;}
+  st.lastCheck=Date.now();save();checking=false;info();
+  if(found.length){note(`新しいカードを ${found.length} 枚見つけて追加しました（${found.slice(0,6).map(label).join("、")}${found.length>6?" ほか":""}）。名前は画像で確認してください。`);render();}
+  else if(manual)$("checkInfo").textContent="新しいカードはありませんでした。"+$("checkInfo").textContent;
+}
+function info(){$("checkInfo").textContent=st.lastCheck?`前回の新カード確認：${new Date(st.lastCheck).toLocaleString("ja-JP")}`:"新カードはまだ確認していません";}
+function note(m){const d=document.createElement("p");d.className="note";d.textContent=m;$("notes").prepend(d);}
+$("checkBtn").onclick=()=>check(true);
+
+render();
+if(Date.now()-st.lastCheck>20*3600*1000)setTimeout(()=>check(false),1500);
+}
+</script>
+</body>
+</html>
