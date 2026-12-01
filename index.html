@@ -126,7 +126,7 @@ dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
   <div class="row"><button class="btn" id="shareAll" type="button" hidden>まとめて保存・共有</button><button class="btn sec" id="imgClose" type="button">閉じる</button></div>
 </dialog>
 <dialog id="menu">
-  <h2>設定・バックアップ</h2>
+  <h2>設定・バックアップ <small style="font-size:11px;color:var(--sub)">ver.4</small></h2>
   <p id="checkInfo"></p>
   <div class="row"><button class="btn" id="checkBtn" type="button">新カードを今さがす</button></div>
   <p>所持データはこのブラウザ内に保存されます。機種変更やブラウザ掃除の前に書き出しておいてください。</p>
@@ -445,7 +445,7 @@ function note(m){const d=document.createElement("p");d.className="note";d.textCo
 $("checkBtn").onclick=()=>check(true);
 // ---- 交換用画像 ----
 const TCOL={c:"#ff6fae",l:"#4f8dff",s:"#9b5cff",p:"#ffb020"};
-function loadImg(src,cors){return new Promise(res=>{const i=new Image();if(cors)i.crossOrigin="anonymous";const t=setTimeout(()=>res(null),9000);
+function loadImg(src,cors){return new Promise(res=>{const i=new Image();if(cors)i.crossOrigin="anonymous";const t=setTimeout(()=>res(null),15000);
   i.onload=()=>{clearTimeout(t);res(i.naturalWidth?i:null);};i.onerror=()=>{clearTimeout(t);res(null);};i.src=src;});}
 function rr(x,c,a,b,w,h,r){x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fillStyle=c;x.fill();}
 function wrap(x,t,a,b,maxW,lh,lines){let line="",n=0;for(const ch of t){if(x.measureText(line+ch).width>maxW){if(++n>=lines){x.fillText(line.slice(0,-1)+"…",a,b);return;}x.fillText(line,a,b);b+=lh;line=ch;}else line+=ch;}if(line)x.fillText(line,a,b);}
@@ -487,11 +487,16 @@ async function saveImages(){
   const L=list();const ser=[...new Set(L.map(c=>c.s))];
   if(!L.length){$("imgInfo").textContent="表示するカードがありません。";return;}
   let useImg=tm!=="want"||L.length<=60;
-  if(useImg){$("imgInfo").textContent="カード画像を読み込み中…";
-    const viaProxy=id=>"https://wsrv.nl/?url="+encodeURIComponent(IMG(id))+"&w=360&output=png";
-    const direct=await loadImg(IMG(L[0].id),true);
-    const src=direct?IMG:viaProxy;
-    const imgs=await Promise.all(L.map(async c=>(await loadImg(src(c.id),true))||(src===IMG?await loadImg(viaProxy(c.id),true):null)));L.forEach((c,k)=>c._img=imgs[k]);useImg=imgs.some(Boolean);}
+  if(useImg){
+    const P1=id=>"https://wsrv.nl/?url="+encodeURIComponent(IMG(id))+"&w=360&output=png";
+    const P2=id=>"https://i0.wp.com/"+IMG(id).replace("https://","")+"?w=360";
+    let done=0,next=0;const imgs=new Array(L.length);
+    const prog=()=>$("imgInfo").textContent=`カードの絵を読み込み中… ${done} / ${L.length}`;prog();
+    const worker=async()=>{while(next<L.length){const k=next++;const id=L[k].id;
+      imgs[k]=(await loadImg(P1(id),true))||(await loadImg(P2(id),true));done++;prog();}};
+    await Promise.all(Array.from({length:6},worker));
+    L.forEach((c,k)=>c._img=imgs[k]);useImg=imgs.some(Boolean);
+    window._miss=imgs.filter(i=>!i).length;}
   for(const s of ser){
     const cs=L.filter(c=>c.s===s);let blob;
     try{blob=await drawSheet(s,cs,useImg);}catch(e){blob=await drawSheet(s,cs,false);}
@@ -504,7 +509,7 @@ async function saveImages(){
     $("imgList").appendChild(fig);
   }
   L.forEach(c=>delete c._img);
-  $("imgInfo").textContent=(useImg?"":"カード画像を画像に入れられなかったため、番号と名前の一覧にしています。")+"「保存」→「画像を保存」で写真に入ります。画像の長押しでも保存できます。";
+  $("imgInfo").textContent=(useImg?(window._miss?`絵を読み込めなかったカードが${window._miss}枚あります（名前で表示）。`:""):"カードの絵を読み込めなかったため、番号と名前の一覧にしています。通信状態を確認して、もう一度お試しください。")+"「保存」→「画像を保存」で写真に入ります。画像の長押しでも保存できます。";
   $("shareAll").hidden=imgFiles.length<2;
 }
 async function shareOrDownload(files){
