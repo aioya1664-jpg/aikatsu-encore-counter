@@ -109,6 +109,12 @@ dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
   <button class="btn" id="saveImg" type="button" style="background:var(--gold);color:#3a1830">画像で保存</button>
   <button class="btn" id="tradeClose" type="button" style="background:var(--pink);color:#fff;margin-left:auto">もどる</button>
 </div>
+<div class="bar tradeonly">
+  <span class="lab">含める</span>
+  <span id="incBar" style="display:contents"></span>
+  <button class="chip" id="incNR" type="button">N・Rだけ</button>
+  <button class="chip" id="incAll" type="button">全部</button>
+</div>
 
 <main>
   <div class="tradehead tradeonly" id="tradeHead"></div>
@@ -126,7 +132,7 @@ dialog p{font-size:13px;margin:6px 0;color:var(--sub)}
   <div class="row"><button class="btn" id="shareAll" type="button" hidden>まとめて保存・共有</button><button class="btn sec" id="imgClose" type="button">閉じる</button></div>
 </dialog>
 <dialog id="menu">
-  <h2>設定・バックアップ <small style="font-size:11px;color:var(--sub)">ver.4</small></h2>
+  <h2>設定・バックアップ <small style="font-size:11px;color:var(--sub)">ver.5</small></h2>
   <p id="checkInfo"></p>
   <div class="row"><button class="btn" id="checkBtn" type="button">新カードを今さがす</button></div>
   <p>所持データはこのブラウザ内に保存されます。機種変更やブラウザ掃除の前に書き出しておいてください。</p>
@@ -297,6 +303,9 @@ const seriesName=s=>s==="EP"?"プロモ":s.replace("E","")+"弾";
 // ---- 状態 ----
 let f={series:"E1",type:"",rare:"",own:"all",par:true,q:""};
 let trade=false,tm="dup",tradeAllSeries=false;
+const INC0={N:1,R:1,PR:1,ER:1,P:1};
+const INCL=[["N","N"],["R","R"],["PR","PR"],["ER","ER"],["P","パラレル"]];
+const incLabel=()=>{const inc=st.inc||INC0;const on=INCL.filter(([k])=>inc[k]);return on.length===INCL.length?"":"対象："+(on.length?on.map(x=>x[1]).join("・"):"なし");};
 const undo=[];
 
 const $=id=>document.getElementById(id);
@@ -316,6 +325,10 @@ function bars(){
   $("ownBtn").textContent=ownL[f.own];$("ownBtn").setAttribute("aria-pressed",f.own!=="all");
   $("parBtn").setAttribute("aria-pressed",f.par);
   document.querySelectorAll("[data-tm]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tm===tm));
+  const inc=st.inc||INC0;
+  $("incBar").innerHTML=INCL.map(([k,l])=>`<button class="chip" type="button" data-inc="${k}" aria-pressed="${!!inc[k]}">${l}</button>`).join("");
+  $("incNR").setAttribute("aria-pressed",INCL.every(([k])=>!!inc[k]===(k==="N"||k==="R")));
+  $("incAll").setAttribute("aria-pressed",INCL.every(([k])=>!!inc[k]));
   $("tradeSeries").textContent=tradeAllSeries?"弾：すべて":"弾："+(f.series?seriesName(f.series):"すべて");
 }
 
@@ -323,8 +336,10 @@ function list(){
   const q=f.q.trim().toLowerCase();
   return all().filter(c=>{
     if(!tradeAllSeries||!trade){if(f.series&&c.s!==f.series)return false;}
-    if(!f.par&&c.par)return false;
+    if(!trade&&!f.par&&c.par)return false;
     if(trade){
+      const inc=st.inc||INC0;
+      if(c.par?!inc.P:!inc[c.r])return false;
       const n=cnt(c.id);
       if(tm==="dup")return n>=2; if(tm==="want")return n===0; return n>=1;
     }
@@ -362,7 +377,7 @@ function render(){
     const tot=L.reduce((a,c)=>a+Math.max(shown(c),0),0);
     const t={dup:"譲：ダブりカード",want:"求：持っていないカード",all:"所持カード"}[tm];
     const d=new Date();
-    $("tradeHead").innerHTML=`<b>${esc(t)}</b><span>${tm==="want"?L.length+"種類":L.length+"種類・"+tot+"枚"}　${d.getMonth()+1}/${d.getDate()} 時点　数字は${tm==="dup"?"ダブり枚数（1枚は手元に残す計算）":tm==="want"?"—":"所持枚数"}</span>`;
+    $("tradeHead").innerHTML=`<b>${esc(t)}</b><span>${tm==="want"?L.length+"種類":L.length+"種類・"+tot+"枚"}　${d.getMonth()+1}/${d.getDate()} 時点　${esc(incLabel())}${incLabel()?"　":""}数字は${tm==="dup"?"ダブり枚数（1枚は手元に残す計算）":tm==="want"?"—":"所持枚数"}</span>`;
   }
 }
 function stats(){
@@ -402,6 +417,9 @@ $("parBtn").onclick=()=>{f.par=!f.par;render();};
 $("tradeBtn").onclick=()=>{trade=!trade;document.body.classList.toggle("trade",trade);$("tradeBtn").textContent=trade?"もどる":"交換用一覧";scrollTo(0,0);render();};
 $("tradeClose").onclick=()=>$("tradeBtn").click();
 document.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{tm=b.dataset.tm;render();});
+$("incBar").onclick=e=>{const b=e.target.closest("[data-inc]");if(!b)return;const inc={...(st.inc||INC0)};inc[b.dataset.inc]=inc[b.dataset.inc]?0:1;st.inc=inc;save();render();};
+$("incNR").onclick=()=>{st.inc={N:1,R:1,PR:0,ER:0,P:0};save();render();};
+$("incAll").onclick=()=>{st.inc={...INC0};save();render();};
 $("tradeSeries").onclick=()=>{tradeAllSeries=!tradeAllSeries;render();};
 
 // ---- バックアップ ----
@@ -477,7 +495,7 @@ async function drawSheet(s,cards,useImg){
       x.fillStyle="#ff4f9a";x.font=`800 28px ${F}`;x.textAlign="center";x.fillText("×"+n,bx+36,by+33);x.textAlign="left";}
     if(useImg){x.fillStyle="#3a1830";x.font=`800 19px ${F}`;x.fillText(label(c),a+2,b+th+25);}
   }
-  x.fillStyle="#9a6b86";x.font=`500 18px ${F}`;x.fillText("アイカツ！アンコール所持カウンター",P,H-26);
+  x.fillStyle="#9a6b86";x.font=`500 18px ${F}`;x.fillText("アイカツ！アンコール所持カウンター",P,H-26);x.textAlign="right";x.fillStyle="#3a1830";x.font=`800 20px ${F}`;x.fillText(incLabel(),W-P,H-26);x.textAlign="left";
   return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error("blob")),"image/png");}catch(e){rej(e);}});
 }
 let imgFiles=[];
